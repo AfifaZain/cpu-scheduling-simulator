@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPU Scheduling Simulator</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CPU Scheduling Simulator</h1>
+            <p>Compare FCFS, SJF, SRTF, Priority, Round Robin, and Multilevel Queue algorithms</p>
+        </header>
+
+        <!-- Input Section -->
+        <section class="input-section">
+            <h2>Process Input</h2>
+            <div class="table-container">
+                <table id="processTable">
+                    <thead>
+                        <tr>
+                            <th>Process ID</th>
+                            <th>Arrival Time</th>
+                            <th>Burst Time</th>
+                            <th>Priority</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><input type="text" class="pid" value="P1"></td>
+                            <td><input type="number" class="arrival" value="0" min="0"></td>
+                            <td><input type="number" class="burst" value="5" min="1"></td>
+                            <td><input type="number" class="priority" value="1" min="1"></td>
+                            <td><button class="btn-remove" onclick="removeRow(this)">Remove</button></td>
+                        </tr>
+                        <tr>
+                            <td><input type="text" class="pid" value="P2"></td>
+                            <td><input type="number" class="arrival" value="1" min="0"></td>
+                            <td><input type="number" class="burst" value="3" min="1"></td>
+                            <td><input type="number" class="priority" value="3" min="1"></td>
+                            <td><button class="btn-remove" onclick="removeRow(this)">Remove</button></td>
+                        </tr>
+                        <tr>
+                            <td><input type="text" class="pid" value="P3"></td>
+                            <td><input type="number" class="arrival" value="2" min="0"></td>
+                            <td><input type="number" class="burst" value="8" min="1"></td>
+                            <td><input type="number" class="priority" value="2" min="1"></td>
+                            <td><button class="btn-remove" onclick="removeRow(this)">Remove</button></td>
+                        </tr>
+                        <tr>
+                            <td><input type="text" class="pid" value="P4"></td>
+                            <td><input type="number" class="arrival" value="3" min="0"></td>
+                            <td><input type="number" class="burst" value="6" min="1"></td>
+                            <td><input type="number" class="priority" value="4" min="1"></td>
+                            <td><button class="btn-remove" onclick="removeRow(this)">Remove</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="input-controls">
+                <button class="btn-add" onclick="addProcess()">+ Add Process</button>
+                <button class="btn-reset" onclick="resetTable()">Reset to Default</button>
+            </div>
+        </section>
+
+        <!-- Algorithm Selection -->
+        <section class="algorithm-section">
+            <h2>Algorithm Selection</h2>
+            <div class="algorithm-controls">
+                <select id="algorithmSelect">
+                    <option value="fcfs">FCFS (First Come First Serve)</option>
+                    <option value="sjf">SJF (Shortest Job First)</option>
+                    <option value="srtf">SRTF (Shortest Remaining Time First)</option>
+                    <option value="priority">Priority Scheduling</option>
+                    <option value="rr">Round Robin</option>
+                    <option value="mlq">Multilevel Queue</option>
+                </select>
+                <div class="quantum-input" id="quantumInput" style="display: none;">
+                    <label>Time Quantum: <input type="number" id="timeQuantum" value="2" min="1"></label>
+                </div>
+                <div class="quantum-input" id="mlqInput" style="display: none;">
+                    <label>Foreground Threshold: <input type="number" id="mlqThreshold" value="4" min="1"></label>
+                </div>
+            </div>
+            <div class="action-buttons">
+                <button class="btn-run" onclick="runSimulation()">Run Simulation</button>
+                <button class="btn-compare" onclick="compareAllAlgorithms()">Compare All</button>
+                <button class="btn-export" onclick="exportToCSV()">Export CSV</button>
+                <button class="btn-export" onclick="exportToPDF()">Export PDF</button>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section class="results-section" id="resultsSection">
+            <h2>Simulation Results</h2>
+
+            <!-- Gantt Chart -->
+            <div class="chart-container" id="chartContainer">
+                <canvas id="ganttChart"></canvas>
+            </div>
+
+            <!-- Performance Metrics -->
+            <div class="metrics-container" id="metricsContainer">
+                <h3>Performance Metrics</h3>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <h4>Average Waiting Time</h4>
+                        <p class="metric-value" id="avgWaitingTime">-</p>
+                    </div>
+                    <div class="metric-card">
+                        <h4>Average Turnaround Time</h4>
+                        <p class="metric-value" id="avgTurnaroundTime">-</p>
+                    </div>
+                    <div class="metric-card">
+                        <h4>Average Response Time</h4>
+                        <p class="metric-value" id="avgResponseTime">-</p>
+                    </div>
+                    <div class="metric-card">
+                        <h4>CPU Utilization</h4>
+                        <p class="metric-value" id="cpuUtilization">-</p>
+                    </div>
+                    <div class="metric-card">
+                        <h4>Throughput</h4>
+                        <p class="metric-value" id="throughput">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Process Details Table -->
+            <div class="process-details-container">
+                <h3>Process Details</h3>
+                <table id="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>Process</th>
+                            <th>Arrival</th>
+                            <th>Burst</th>
+                            <th>Completion</th>
+                            <th>Turnaround</th>
+                            <th>Waiting</th>
+                            <th>Response</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Comparison Section -->
+        <section class="comparison-section" id="comparisonSection">
+            <h2>Algorithm Comparison</h2>
+            <div class="comparison-table-container">
+                <table id="comparisonTable">
+                    <thead>
+                        <tr>
+                            <th>Algorithm</th>
+                            <th>Avg Waiting Time</th>
+                            <th>Avg Turnaround Time</th>
+                            <th>Avg Response Time</th>
+                            <th>CPU Utilization</th>
+                            <th>Throughput</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comparisonTableBody"></tbody>
+                </table>
+            </div>
+            <div class="comparison-chart-container">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+        </section>
+
+        <!-- CFS Comparison Section -->
+        <section class="cfs-section">
+            <h2>Comparison with Android's CFS Scheduler</h2>
+            <div class="cfs-content">
+                <div class="cfs-info">
+                    <h3>What is CFS?</h3>
+                    <p>The <strong>Completely Fair Scheduler (CFS)</strong> is the default scheduler for Linux and Android kernels. Unlike traditional schedulers that use fixed time slices, CFS uses the concept of <strong>virtual runtime (vruntime)</strong> to ensure fair CPU allocation.</p>
+
+                    <h3>Key Differences</h3>
+                    <table class="cfs-comparison-table">
+                        <thead>
+                            <tr>
+                                <th>Traditional Schedulers</th>
+                                <th>CFS Scheduler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Fixed time slices (quantum)</td>
+                                <td>Dynamic time allocation based on vruntime</td>
+                            </tr>
+                            <tr>
+                                <td>Priority affects time slice</td>
+                                <td>Priority affects vruntime calculation rate</td>
+                            </tr>
+                            <tr>
+                                <td>Can cause starvation</td>
+                                <td>Prevents starvation with minimum vruntime selection</td>
+                            </tr>
+                            <tr>
+                                <td>Simple implementation</td>
+                                <td>Uses red-black tree for O(log n) operations</td>
+                            </tr>
+                            <tr>
+                                <td>Good for batch processing</td>
+                                <td>Optimized for interactive and mobile workloads</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3>How CFS Works</h3>
+                    <ol>
+                        <li>Each process tracks its <strong>vruntime</strong> (time spent on CPU, weighted by priority)</li>
+                        <li>The scheduler picks the process with the <strong>lowest vruntime</strong></li>
+                        <li>Higher priority = slower vruntime increase = more CPU time</li>
+                        <li>New processes get vruntime = minimum vruntime (fair entry)</li>
+                    </ol>
+
+                    <h3>Why Android Uses CFS</h3>
+                    <ul>
+                        <li><strong>Battery efficiency:</strong> Minimizes context switches</li>
+                        <li><strong>Responsiveness:</strong> Interactive apps get priority naturally</li>
+                        <li><strong>Fairness:</strong> Background tasks still make progress</li>
+                        <li><strong>Scalability:</strong> Works well on multi-core mobile CPUs</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <p>CPU Scheduling Simulator - Educational Project</p>
+        </footer>
+    </div>
+
+    <script src="js/scheduling.js"></script>
+    <script src="js/metrics.js"></script>
+    <script src="js/gantt-chart.js"></script>
+    <script src="js/comparison.js"></script>
+    <script src="js/export.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
